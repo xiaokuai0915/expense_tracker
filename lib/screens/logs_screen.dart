@@ -17,6 +17,7 @@ class _LogsScreenState extends State<LogsScreen> {
   final StorageService _storage = StorageService();
   LogGroupBy _groupBy = LogGroupBy.none;
   final Set<int> _selectedCategoryIds = {};
+  final Set<String> _collapsedGroupKeys = {};
   final ScrollController _chipScrollController = ScrollController();
 
   @override
@@ -533,6 +534,7 @@ class _LogsScreenState extends State<LogsScreen> {
                     onSelectionChanged: (Set<LogGroupBy> newSelection) {
                       setState(() {
                         _groupBy = newSelection.first;
+                        _collapsedGroupKeys.clear();
                       });
                     },
                   ),
@@ -562,7 +564,17 @@ class _LogsScreenState extends State<LogsScreen> {
                                 final list = groupedMap[key]!;
                                 final totalGroupAmount = list.fold(0.0, (sum, item) => sum + item.amount);
                                 return ExpansionTile(
-                                  initiallyExpanded: true,
+                                  key: ValueKey(key),
+                                  initiallyExpanded: !_collapsedGroupKeys.contains(key),
+                                  onExpansionChanged: (expanded) {
+                                    setState(() {
+                                      if (expanded) {
+                                        _collapsedGroupKeys.remove(key);
+                                      } else {
+                                        _collapsedGroupKeys.add(key);
+                                      }
+                                    });
+                                  },
                                   title: Text(key, style: const TextStyle(fontWeight: FontWeight.bold)),
                                   subtitle: Text('Total: ${_storage.currency} ${totalGroupAmount.toStringAsFixed(2)}', style: const TextStyle(color: Colors.grey, fontSize: 12)),
                                   children: list.map((exp) => _buildExpenseTile(exp)).toList(),
